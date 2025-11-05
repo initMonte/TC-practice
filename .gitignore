@@ -79,3 +79,7 @@ apollo-server/dist
 
 # Environment variables
 .env
+
+# Ignored files from project
+android/app/google-services.json
+ios/GoogleService-Info.plist

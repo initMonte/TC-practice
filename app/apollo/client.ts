@@ -31,7 +31,10 @@ const errorLink = new ErrorLink(({ error }) => {
     console.error(`[Network] ${error}`);
   }
 });
-const httpLink = new HttpLink({ uri: APOLLO_SERVER_URL });
+
+// Use environment variable if available and valid, otherwise fallback to default
+const graphQLUri = APOLLO_SERVER_URL || 'http://10.0.2.2:4000/graphql';
+const httpLink = new HttpLink({ uri: graphQLUri });
 
 const link = ApolloLink.from([authLink, errorLink, httpLink]);
 
