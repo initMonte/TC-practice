@@ -1,8 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useMutation } from '@apollo/client/react';
-import { LOGIN_MUTATION } from '../../apollo/mutations';
-import { LoginResponse, LoginVariables } from '../../apollo/types';
+import { onAuthStateChanged, signInWithEmailAndPassword, signOut, User as FirebaseUser } from 'firebase/auth';
+import { auth } from '../../config/firebase';
 import { CONTEXT_KEY_TOKEN, CONTEXT_KEY_USER } from '../../consts/contextKeys';
 
 interface User {
@@ -33,9 +32,17 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [loginMutation] = useMutation<LoginResponse, LoginVariables>(LOGIN_MUTATION);
 
   const isAuthenticated = !!token && !!user;
+
+  // Convert Firebase user to app User format
+  const convertFirebaseUser = (firebaseUser: FirebaseUser): User => {
+    return {
+      id: firebaseUser.uid,
+      email: firebaseUser.email || '',
+      fullName: firebaseUser.displayName || undefined,
+    };
+  };
 
   // Verificar si el token está vencido
   const checkTokenValidity = async (): Promise<boolean> => {
@@ -50,13 +57,23 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         return false;
       }
 
-      // Aquí puedes agregar lógica para verificar si el token está vencido
-      // Por ejemplo, decodificar el JWT y verificar la fecha de expiración
-      // Por ahora, simplemente verificamos que exista
+      // Verificar que el token de Firebase sea válido
+      const currentUser = auth.currentUser;
+      if (currentUser) {
+        try {
+          const freshToken = await currentUser.getIdToken();
+          setToken(freshToken);
+          setUser(JSON.parse(storedUser));
+          return true;
+        } catch (error) {
+          // Token inválido, limpiar
+          await AsyncStorage.removeItem(CONTEXT_KEY_TOKEN);
+          await AsyncStorage.removeItem(CONTEXT_KEY_USER);
+          return false;
+        }
+      }
       
-      setToken(storedToken);
-      setUser(JSON.parse(storedUser));
-      return true;
+      return false;
     } catch (error) {
       console.error('Error checking token validity:', error);
       return false;
@@ -67,22 +84,20 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     setIsLoading(true);
     
     try {
-      const { data } = await loginMutation({
-        variables: { email, password }
-      });
-
-      if (data?.login) {
-        const { token: authToken, user: userData } = data.login;
-        
-        // Guardar en AsyncStorage
-        await AsyncStorage.setItem(CONTEXT_KEY_TOKEN, authToken);
-        await AsyncStorage.setItem(CONTEXT_KEY_USER, JSON.stringify(userData));
-        
-        setToken(authToken);
-        setUser(userData);
-      } else {
-        throw new Error('No se recibieron datos de autenticación');
-      }
+      // Sign in with Firebase
+      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      const firebaseUser = userCredential.user;
+      const idToken = await firebaseUser.getIdToken();
+      
+      // Convert to app User format
+      const userData = convertFirebaseUser(firebaseUser);
+      
+      // Guardar en AsyncStorage
+      await AsyncStorage.setItem(CONTEXT_KEY_TOKEN, idToken);
+      await AsyncStorage.setItem(CONTEXT_KEY_USER, JSON.stringify(userData));
+      
+      setToken(idToken);
+      setUser(userData);
     } catch (error) {
       console.error('Login error:', error);
       throw error;
@@ -93,6 +108,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   const logout = async (): Promise<void> => {
     try {
+      await signOut(auth);
       await AsyncStorage.removeItem(CONTEXT_KEY_TOKEN);
       await AsyncStorage.removeItem(CONTEXT_KEY_USER);
       setToken(null);
@@ -102,20 +118,36 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   };
 
-  // Verificar autenticación al cargar la app
+  // Listen to Firebase auth state changes
   useEffect(() => {
-    const initializeAuth = async () => {
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       setIsLoading(true);
       try {
-        await checkTokenValidity();
+        if (firebaseUser) {
+          const idToken = await firebaseUser.getIdToken();
+          const userData = convertFirebaseUser(firebaseUser);
+          
+          // Guardar en AsyncStorage
+          await AsyncStorage.setItem(CONTEXT_KEY_TOKEN, idToken);
+          await AsyncStorage.setItem(CONTEXT_KEY_USER, JSON.stringify(userData));
+          
+          setToken(idToken);
+          setUser(userData);
+        } else {
+          // User signed out
+          await AsyncStorage.removeItem(CONTEXT_KEY_TOKEN);
+          await AsyncStorage.removeItem(CONTEXT_KEY_USER);
+          setToken(null);
+          setUser(null);
+        }
       } catch (error) {
-        console.error('Auth initialization error:', error);
+        console.error('Auth state change error:', error);
       } finally {
         setIsLoading(false);
       }
-    };
+    });
 
-    initializeAuth();
+    return unsubscribe;
   }, []);
 
   const value: AuthContextType = {
