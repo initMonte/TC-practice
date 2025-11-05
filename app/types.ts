@@ -1,4 +1,7 @@
-import type { ParamListBase, NavigationProp as RNNavigation } from '@react-navigation/native';
+import type {
+  ParamListBase,
+  NavigationProp as RNNavigation,
+} from '@react-navigation/native';
 
 export interface NavigationProp {
   navigation: RNNavigation<

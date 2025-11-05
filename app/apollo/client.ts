@@ -1,22 +1,32 @@
-import { ApolloClient, ApolloLink, HttpLink, InMemoryCache } from '@apollo/client';
+import {
+  ApolloClient,
+  ApolloLink,
+  HttpLink,
+  InMemoryCache,
+} from '@apollo/client';
 
 import { ErrorLink } from '@apollo/client/link/error';
-import { CombinedGraphQLErrors, CombinedProtocolErrors } from '@apollo/client/errors';
+import {
+  CombinedGraphQLErrors,
+  CombinedProtocolErrors,
+} from '@apollo/client/errors';
 import { SetContextLink } from '@apollo/client/link/context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { APOLLO_SERVER_URL } from '@env';
 import { CONTEXT_KEY_TOKEN } from '../consts/contextKeys';
 
+console.log('🚀 APOLLO_SERVER_URL:', APOLLO_SERVER_URL);
+
 const authLink = new SetContextLink(async ({ headers }) => {
-    const token = await AsyncStorage.getItem(CONTEXT_KEY_TOKEN);
-  
-    return {
-      headers: {
-        ...headers,
-        authorization: token ? `Bearer ${token}` : "",
-      },
-    };
-  });
+  const token = await AsyncStorage.getItem(CONTEXT_KEY_TOKEN);
+
+  return {
+    headers: {
+      ...headers,
+      authorization: token ? `Bearer ${token}` : '',
+    },
+  };
+});
 
 const errorLink = new ErrorLink(({ error }) => {
   if (CombinedGraphQLErrors.is(error)) {

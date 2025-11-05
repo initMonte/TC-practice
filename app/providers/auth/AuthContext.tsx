@@ -1,4 +1,10 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  ReactNode,
+} from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useMutation } from '@apollo/client/react';
 import { LOGIN_MUTATION } from '../../apollo/mutations';
@@ -23,8 +29,6 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-
-
 interface AuthProviderProps {
   children: ReactNode;
 }
@@ -33,7 +37,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [loginMutation] = useMutation<LoginResponse, LoginVariables>(LOGIN_MUTATION);
+  const [loginMutation] = useMutation<LoginResponse, LoginVariables>(
+    LOGIN_MUTATION,
+  );
 
   const isAuthenticated = !!token && !!user;
 
@@ -45,7 +51,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
       console.log('storedToken', storedToken);
       console.log('storedUser', storedUser);
-      
+
       if (!storedToken || !storedUser) {
         return false;
       }
@@ -53,7 +59,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       // Aquí puedes agregar lógica para verificar si el token está vencido
       // Por ejemplo, decodificar el JWT y verificar la fecha de expiración
       // Por ahora, simplemente verificamos que exista
-      
+
       setToken(storedToken);
       setUser(JSON.parse(storedUser));
       return true;
@@ -65,19 +71,19 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   const login = async (email: string, password: string): Promise<void> => {
     setIsLoading(true);
-    
+
     try {
       const { data } = await loginMutation({
-        variables: { email, password }
+        variables: { email, password },
       });
 
       if (data?.login) {
         const { token: authToken, user: userData } = data.login;
-        
+
         // Guardar en AsyncStorage
         await AsyncStorage.setItem(CONTEXT_KEY_TOKEN, authToken);
         await AsyncStorage.setItem(CONTEXT_KEY_USER, JSON.stringify(userData));
-        
+
         setToken(authToken);
         setUser(userData);
       } else {
@@ -128,11 +134,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     checkTokenValidity,
   };
 
-  return (
-    <AuthContext.Provider value={value}>
-      {children}
-    </AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
 export const useAuth = (): AuthContextType => {

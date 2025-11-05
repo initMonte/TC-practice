@@ -17,9 +17,9 @@ module.exports = {
           '@/screens': './app/screens',
           '@/stacks': './app/stacks',
           '@/styles': './app/styles',
-          '@/utils': './app/utils'
-        }
-      }
+          '@/utils': './app/utils',
+        },
+      },
     ],
     [
       'module:react-native-dotenv',

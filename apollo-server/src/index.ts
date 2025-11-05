@@ -1,13 +1,19 @@
 import { ApolloServer } from '@apollo/server';
 import { startStandaloneServer } from '@apollo/server/standalone';
-import { faker } from '@faker-js/faker'
-import { typeDefs } from '../graphql/typdefs.graphql.js'
-import { Book, BookContent, Resolvers, User, UserContent } from './generated/types.js';
+import { faker } from '@faker-js/faker';
+import { typeDefs } from '../graphql/typdefs.graphql.js';
+import {
+  Book,
+  BookContent,
+  Resolvers,
+  User,
+  UserContent,
+} from './generated/types.js';
 import { signToken, verifyToken } from './helper/auth.js';
 
 export interface MyContext {}
 
-const books : Book[] = Array.from({ length: 10 }, () => ({
+const books: Book[] = Array.from({ length: 10 }, () => ({
   id: faker.string.uuid(),
   author: faker.book.author(),
   title: faker.book.title(),
@@ -23,6 +29,8 @@ const users: User[] = [
     favoriteBook: books[0],
   },
 ];
+
+const fcmTokens: string[] = [];
 
 // const users: User[] = Array.from({ length: 10 }, () => ({
 //   id: faker.string.uuid(),
@@ -40,7 +48,7 @@ const resolvers = {
     users: () => users,
   },
   Mutation: {
-    createBook: (_, {book}: {book: BookContent}) => {
+    createBook: (_, { book }: { book: BookContent }) => {
       const newBook = { ...book, id: faker.string.uuid() };
       books.push(newBook);
       return {
@@ -50,8 +58,10 @@ const resolvers = {
         book: newBook,
       };
     },
-    createUser: (_,{ user }: { user: UserContent }) => {
-      const favBook: Book | null = user.favoriteBook ? books.find(book => book.id === user.favoriteBook) : null;
+    createUser: (_, { user }: { user: UserContent }) => {
+      const favBook: Book | null = user.favoriteBook
+        ? books.find(book => book.id === user.favoriteBook)
+        : null;
       const newUser = {
         ...user,
         id: faker.string.uuid(),
@@ -65,8 +75,8 @@ const resolvers = {
         user: newUser,
       };
     },
-    updateBook: (_,{ id, book }: { id: string, book: BookContent }) => {
-      const bookIndex = books.findIndex((b) => b.id === id);
+    updateBook: (_, { id, book }: { id: string; book: BookContent }) => {
+      const bookIndex = books.findIndex(b => b.id === id);
       if (bookIndex === -1) {
         return {
           code: '404',
@@ -83,8 +93,8 @@ const resolvers = {
         book: books[bookIndex],
       };
     },
-    updateUser: (_,{ id, user }: { id: string, user: UserContent }) => {
-      const userIndex = users.findIndex((u) => u.id === id);
+    updateUser: (_, { id, user }: { id: string; user: UserContent }) => {
+      const userIndex = users.findIndex(u => u.id === id);
       let favBook: Book | null = null;
       if (userIndex === -1) {
         return {
@@ -97,10 +107,10 @@ const resolvers = {
       if (user.favoriteBook) {
         favBook = books.find(book => book.id === user.favoriteBook);
       }
-      let updatedUser = { 
-        ...users[userIndex], 
-        ...user, 
-        favoriteBook: favBook 
+      let updatedUser = {
+        ...users[userIndex],
+        ...user,
+        favoriteBook: favBook,
       };
       users[userIndex] = updatedUser;
       return {
@@ -110,22 +120,50 @@ const resolvers = {
         user: updatedUser,
       };
     },
-    login: (_: any, { email, password }: { email: string, password: string }) => {
+    login: (
+      _: any,
+      { email, password }: { email: string; password: string },
+    ) => {
+      const user = users.find(
+        u => u.email === email && u.password === password,
+      );
 
-      const user = users.find(u => u.email === email && u.password === password);
-     
       if (!user) {
         throw new Error('Invalid credentials');
       }
 
       const token = signToken({
         fullName: user.fullName,
-        email: user.email
+        email: user.email,
       });
 
       return {
         token,
-        user
+        user,
+      };
+    },
+    saveFcmToken: (
+      _: any,
+      { fcmToken }: { fcmToken: string },
+      context: any,
+    ) => {
+      const userId = context.user?.id;
+      if (!userId) {
+        return {
+          code: '401',
+          success: false,
+          message: 'Usuario no autenticado',
+          fcmToken: '',
+        };
+      }
+
+      fcmTokens[userId] = fcmToken;
+
+      return {
+        code: '200',
+        success: true,
+        message: 'Token FCM guardado exitosamente',
+        fcmToken,
       };
     },
   },
@@ -136,7 +174,6 @@ const resolvers = {
 const server = new ApolloServer({
   typeDefs,
   resolvers,
-  
 });
 
 // Passing an ApolloServer instance to the `startStandaloneServer` function:

@@ -50,7 +50,16 @@ export const typeDefs = `#graphql
     published: Int
   }
 
+
+  type FcmTokenMutationResponse implements MutationResponse {
+    code: String!
+    success: Boolean!
+    message: String!
+    fcmToken: String!
+  }
+
   type Mutation {
+    saveFcmToken(fcmToken: String!): FcmTokenMutationResponse!
     createUser(user: UserContent!): UserMutationResponse
     createBook(book: BookContent!): BookMutationResponse
     updateUser(id: ID!, user: UserContent!): UserMutationResponse
@@ -72,4 +81,7 @@ export const typeDefs = `#graphql
     users: [User]
 
   }
+
+
+
 `;

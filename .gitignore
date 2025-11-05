@@ -79,3 +79,5 @@ apollo-server/dist
 
 # Environment variables
 .env
+
+apollo-server/firebase/serviceAccountKey.json

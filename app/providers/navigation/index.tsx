@@ -6,7 +6,11 @@ import type { RootNavigatorProps } from './types';
 const RootNavigator = ({
   theme,
   children,
-}: RootNavigatorProps): JSX.Element => (<RootNavigationContainer CATALOGMode={false} theme={theme}>{children}</RootNavigationContainer>);
+}: RootNavigatorProps): JSX.Element => (
+  <RootNavigationContainer CATALOGMode={false} theme={theme}>
+    {children}
+  </RootNavigationContainer>
+);
 
 export * from './navigators';
 export default RootNavigator;

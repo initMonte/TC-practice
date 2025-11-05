@@ -53,7 +53,7 @@ export default function RootNavigationContainer({
             // @ts-ignore
             (nestedRoute: NestedRoute) => {
               setCurrentRouteName(nestedRoute.name);
-            }
+            },
           );
         }
       });

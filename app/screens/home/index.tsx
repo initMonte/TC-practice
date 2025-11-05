@@ -29,12 +29,12 @@ const HomeScreen = (): JSX.Element => {
       '¿Estás seguro de que quieres cerrar sesión?',
       [
         { text: 'Cancelar', style: 'cancel' },
-        { 
-          text: 'Cerrar Sesión', 
+        {
+          text: 'Cerrar Sesión',
           style: 'destructive',
-          onPress: logout
-        }
-      ]
+          onPress: logout,
+        },
+      ],
     );
   };
 
@@ -42,21 +42,26 @@ const HomeScreen = (): JSX.Element => {
     navigation.navigate('BooksScreen' as never);
   };
 
-  console.log("data", data);
+  console.log('data', data);
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Bienvenido, {user?.fullName || user?.email}</Text>
+      <Text style={styles.title}>
+        Bienvenido, {user?.fullName || user?.email}
+      </Text>
       <Text style={styles.subtitle}>Home</Text>
-      
+
       <Text style={{ color: 'green' }}>{JSON.stringify(data)}</Text>
       <Text style={{ color: 'red' }}>{JSON.stringify(error)}</Text>
       <Text style={{ color: 'black' }}>TEST ENV: {APOLLO_SERVER_URL}</Text>
-      
-      <TouchableOpacity style={styles.booksButton} onPress={handleNavigateToBooks}>
+
+      <TouchableOpacity
+        style={styles.booksButton}
+        onPress={handleNavigateToBooks}
+      >
         <Text style={styles.booksButtonText}>Gestionar Libros</Text>
       </TouchableOpacity>
-      
+
       <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
         <Text style={styles.logoutButtonText}>Cerrar Sesión</Text>
       </TouchableOpacity>

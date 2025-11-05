@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import type { JSX } from 'react';
 import { View, Text, TextInput, TouchableOpacity, Alert } from 'react-native';
-import useStyles from './styles'
+import useStyles from './styles';
 import { useAuth } from '../../providers/auth';
 
 const LoginScreen = (): JSX.Element => {
@@ -26,7 +26,7 @@ const LoginScreen = (): JSX.Element => {
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Iniciar Sesión</Text>
-      
+
       <View style={styles.form}>
         <TextInput
           style={styles.input}
@@ -37,7 +37,7 @@ const LoginScreen = (): JSX.Element => {
           autoCapitalize="none"
           autoCorrect={false}
         />
-        
+
         <TextInput
           style={styles.input}
           placeholder="Contraseña"
@@ -47,7 +47,7 @@ const LoginScreen = (): JSX.Element => {
           autoCapitalize="none"
           autoCorrect={false}
         />
-        
+
         <TouchableOpacity
           style={[styles.button, isLoading && styles.buttonDisabled]}
           onPress={handleLogin}

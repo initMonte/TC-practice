@@ -12,7 +12,7 @@ export default {
     {
       component: LoginScreen,
       name: 'LoginScreen',
-      options: { title: 'Iniciar Sesión' }
+      options: { title: 'Iniciar Sesión' },
     },
-  ]
+  ],
 };

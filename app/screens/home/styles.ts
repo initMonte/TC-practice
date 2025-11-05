@@ -45,6 +45,6 @@ export default () => {
     layout: {
       // borderColor: 'red', borderWidth: 2,
       padding: 10,
-    }
+    },
   });
-}
+};

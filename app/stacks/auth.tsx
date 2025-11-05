@@ -1,7 +1,10 @@
 import React from 'react';
 import { View, ActivityIndicator } from 'react-native';
 import { useAuth } from '../providers/auth';
-import { NativeStackNavigator, NativeStackScreen } from '@/navigation/core/CommonNavigator';
+import {
+  NativeStackNavigator,
+  NativeStackScreen,
+} from '@/navigation/core/CommonNavigator';
 import { HomeScreen, LoginScreen, BooksScreen } from '@/screens';
 
 import type { JSX } from 'react';
@@ -21,20 +24,20 @@ const AuthNavigator = (): JSX.Element => {
     <NativeStackNavigator screenOptions={{ headerShown: false }}>
       {isAuthenticated ? (
         <>
-          <NativeStackScreen 
-            name="HomeScreen" 
+          <NativeStackScreen
+            name="HomeScreen"
             component={HomeScreen}
             options={{ title: 'Home' }}
           />
-          <NativeStackScreen 
-            name="BooksScreen" 
+          <NativeStackScreen
+            name="BooksScreen"
             component={BooksScreen}
             options={{ title: 'Gestión de Libros' }}
           />
         </>
       ) : (
-        <NativeStackScreen 
-          name="LoginScreen" 
+        <NativeStackScreen
+          name="LoginScreen"
           component={LoginScreen}
           options={{ title: 'Iniciar Sesión' }}
         />

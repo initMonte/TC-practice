@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "327800609919",
+    "project_id": "tc-practice-97c75",
+    "storage_bucket": "tc-practice-97c75.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:327800609919:android:97a9c7c612e06cc477f34a",
+        "android_client_info": {
+          "package_name": "com.practice.tc"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB-Ddwz1R7Dml5RAG0Hf44ycaGw66qnWQ4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

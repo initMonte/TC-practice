@@ -108,6 +108,12 @@ android {
 }
 
 dependencies {
+
+     // ✅ Firebase BoM (Bill of Materials)
+    implementation platform('com.google.firebase:firebase-bom:34.5.0')
+
+    // ✅ Firebase Messaging (para push notifications)
+    implementation 'com.google.firebase:firebase-messaging'
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")
 
@@ -117,3 +123,6 @@ dependencies {
         implementation jscFlavor
     }
 }
+
+
+apply plugin: 'com.google.gms.google-services'

@@ -31,12 +31,12 @@ export default {
     {
       component: HomeScreen,
       name: 'HomeScreen',
-      options: { title: 'screens.home.title' }
+      options: { title: 'screens.home.title' },
     },
     {
       component: BooksScreen,
       name: 'BooksScreen',
-      options: { title: 'Gestión de Libros' }
+      options: { title: 'Gestión de Libros' },
     },
-  ]
+  ],
 };
