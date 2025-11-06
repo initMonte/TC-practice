@@ -17,6 +17,12 @@ export type Scalars = {
   Float: { input: number; output: number; }
 };
 
+export type AuthPayload = {
+  __typename?: 'AuthPayload';
+  token: Scalars['String']['output'];
+  user: User;
+};
+
 export type Book = {
   __typename?: 'Book';
   author?: Maybe<Scalars['String']['output']>;
@@ -43,6 +49,7 @@ export type Mutation = {
   __typename?: 'Mutation';
   createBook?: Maybe<BookMutationResponse>;
   createUser?: Maybe<UserMutationResponse>;
+  login: AuthPayload;
   updateBook?: Maybe<BookMutationResponse>;
   updateUser?: Maybe<UserMutationResponse>;
 };
@@ -55,6 +62,12 @@ export type MutationCreateBookArgs = {
 
 export type MutationCreateUserArgs = {
   user: UserContent;
+};
+
+
+export type MutationLoginArgs = {
+  email: Scalars['String']['input'];
+  password: Scalars['String']['input'];
 };
 
 
@@ -186,6 +199,7 @@ export type ResolversInterfaceTypes<_RefType extends Record<string, unknown>> = 
 
 /** Mapping between all available schema types and the resolvers types */
 export type ResolversTypes = ResolversObject<{
+  AuthPayload: ResolverTypeWrapper<AuthPayload>;
   Book: ResolverTypeWrapper<Book>;
   BookContent: BookContent;
   BookMutationResponse: ResolverTypeWrapper<BookMutationResponse>;
@@ -203,6 +217,7 @@ export type ResolversTypes = ResolversObject<{
 
 /** Mapping between all available schema types and the resolvers parents */
 export type ResolversParentTypes = ResolversObject<{
+  AuthPayload: AuthPayload;
   Book: Book;
   BookContent: BookContent;
   BookMutationResponse: BookMutationResponse;
@@ -216,6 +231,11 @@ export type ResolversParentTypes = ResolversObject<{
   User: User;
   UserContent: UserContent;
   UserMutationResponse: UserMutationResponse;
+}>;
+
+export type AuthPayloadResolvers<ContextType = MyContext, ParentType extends ResolversParentTypes['AuthPayload'] = ResolversParentTypes['AuthPayload']> = ResolversObject<{
+  token?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  user?: Resolver<ResolversTypes['User'], ParentType, ContextType>;
 }>;
 
 export type BookResolvers<ContextType = MyContext, ParentType extends ResolversParentTypes['Book'] = ResolversParentTypes['Book']> = ResolversObject<{
@@ -236,6 +256,7 @@ export type BookMutationResponseResolvers<ContextType = MyContext, ParentType ex
 export type MutationResolvers<ContextType = MyContext, ParentType extends ResolversParentTypes['Mutation'] = ResolversParentTypes['Mutation']> = ResolversObject<{
   createBook?: Resolver<Maybe<ResolversTypes['BookMutationResponse']>, ParentType, ContextType, RequireFields<MutationCreateBookArgs, 'book'>>;
   createUser?: Resolver<Maybe<ResolversTypes['UserMutationResponse']>, ParentType, ContextType, RequireFields<MutationCreateUserArgs, 'user'>>;
+  login?: Resolver<ResolversTypes['AuthPayload'], ParentType, ContextType, RequireFields<MutationLoginArgs, 'email' | 'password'>>;
   updateBook?: Resolver<Maybe<ResolversTypes['BookMutationResponse']>, ParentType, ContextType, RequireFields<MutationUpdateBookArgs, 'book' | 'id'>>;
   updateUser?: Resolver<Maybe<ResolversTypes['UserMutationResponse']>, ParentType, ContextType, RequireFields<MutationUpdateUserArgs, 'id' | 'user'>>;
 }>;
@@ -266,6 +287,7 @@ export type UserMutationResponseResolvers<ContextType = MyContext, ParentType ex
 }>;
 
 export type Resolvers<ContextType = MyContext> = ResolversObject<{
+  AuthPayload?: AuthPayloadResolvers<ContextType>;
   Book?: BookResolvers<ContextType>;
   BookMutationResponse?: BookMutationResponseResolvers<ContextType>;
   Mutation?: MutationResolvers<ContextType>;

@@ -1,158 +1,76 @@
 import { ApolloServer } from '@apollo/server';
 import { startStandaloneServer } from '@apollo/server/standalone';
-import { faker } from '@faker-js/faker'
-import { typeDefs } from '../graphql/typdefs.graphql.js'
-import { Book, BookContent, Resolvers, User, UserContent } from './generated/types.js';
-import { signToken, verifyToken } from './helper/auth.js';
+import { typeDefs } from '../graphql/typdefs.graphql';
+import { resolvers } from './resolvers/index';
+import { verifyToken } from './helper/auth';
+import { connectDatabase, disconnectDatabase } from './database';
+import { ENV } from './consts';
+export interface MyContext {
+  user?: any;
+}
 
-export interface MyContext {}
+const startServer = async () => {
+  try {
+    await connectDatabase();
 
-const books : Book[] = Array.from({ length: 10 }, () => ({
-  id: faker.string.uuid(),
-  author: faker.book.author(),
-  title: faker.book.title(),
-  published: 2010,
-}));
-
-const users: User[] = [
-  {
-    id: 'du9sjnVPMMPHSwmLpdx9gylktCE2',
-    fullName: 'Julian',
-    email: 'julian@appa.com',
-    password: '123456',
-    favoriteBook: books[0],
-  },
-];
-
-// const users: User[] = Array.from({ length: 10 }, () => ({
-//   id: faker.string.uuid(),
-//   fullName: faker.person.fullName(),
-//   favoriteBook: books[Math.floor(Math.random() * books.length)],
-//   email: faker.internet.email(),
-//   password: faker.internet.password(),
-// }));
-
-// Resolvers define how to fetch the types defined in your schema.
-// This resolver retrieves books from the "books" array above.
-const resolvers = {
-  Query: {
-    books: () => books,
-    users: () => users,
-  },
-  Mutation: {
-    createBook: (_, {book}: {book: BookContent}) => {
-      const newBook = { ...book, id: faker.string.uuid() };
-      books.push(newBook);
-      return {
-        code: '200',
-        success: true,
-        message: 'Book created successfully',
-        book: newBook,
-      };
-    },
-    createUser: (_,{ user }: { user: UserContent }) => {
-      const favBook: Book | null = user.favoriteBook ? books.find(book => book.id === user.favoriteBook) : null;
-      const newUser = {
-        ...user,
-        id: faker.string.uuid(),
-        favoriteBook: favBook || null,
-      };
-      users.push(newUser);
-      return {
-        code: '200',
-        success: true,
-        message: 'User created successfully',
-        user: newUser,
-      };
-    },
-    updateBook: (_,{ id, book }: { id: string, book: BookContent }) => {
-      const bookIndex = books.findIndex((b) => b.id === id);
-      if (bookIndex === -1) {
+    const server = new ApolloServer<MyContext>({
+      typeDefs,
+      resolvers,
+      formatError: (error) => {
+        console.error('GraphQL Error:', error);
         return {
-          code: '404',
-          success: false,
-          message: 'Book not found',
-          book: null,
+          message: error.message,
+          code: error.extensions?.code || 'INTERNAL_SERVER_ERROR',
+          path: error.path,
         };
-      }
-      books[bookIndex] = { ...books[bookIndex], ...book };
-      return {
-        code: '200',
-        success: true,
-        message: 'Book updated successfully',
-        book: books[bookIndex],
-      };
-    },
-    updateUser: (_,{ id, user }: { id: string, user: UserContent }) => {
-      const userIndex = users.findIndex((u) => u.id === id);
-      let favBook: Book | null = null;
-      if (userIndex === -1) {
-        return {
-          code: '404',
-          success: false,
-          message: 'User not found',
-          user: null,
-        };
-      }
-      if (user.favoriteBook) {
-        favBook = books.find(book => book.id === user.favoriteBook);
-      }
-      let updatedUser = { 
-        ...users[userIndex], 
-        ...user, 
-        favoriteBook: favBook 
-      };
-      users[userIndex] = updatedUser;
-      return {
-        code: '200',
-        success: true,
-        message: 'User updated successfully',
-        user: updatedUser,
-      };
-    },
-    login: (_: any, { email, password }: { email: string, password: string }) => {
+      },
+    });
 
-      const user = users.find(u => u.email === email && u.password === password);
-     
-      if (!user) {
-        throw new Error('Invalid credentials');
-      }
+    // Passing an ApolloServer instance to the `startStandaloneServer` function:
+    //  1. creates an Express app
+    //  2. installs your ApolloServer instance as middleware
+    //  3. prepares your app to handle incoming requests
+    const port = parseInt(ENV.PORT, 10);
+    const { url } = await startStandaloneServer(server, {
+      listen: { port },
+      context: async ({ req }) => {
+        const token = req.headers.authorization || '';
+        let user = null;
+        
+        if (token) {
+          try {
+            user = await verifyToken(token.replace('Bearer ', ''));
+            console.log('Decoded user from token:', user || 'Unknown');
+          } catch (error) {
+            console.warn('Token verification failed:', error);
+            // Continue without user - some queries/mutations might not require auth
+          }
+        }
+        
+        return { user };
+      },
+    });
 
-      const token = signToken({
-        fullName: user.fullName,
-        email: user.email
-      });
-      console.log('Token generated:', token);
-
-      return {
-        token,
-        user
-      };
-    },
-  },
+    console.log(`🚀  Server ready at: ${url}`);
+    console.log(`📊  GraphQL endpoint: ${url}graphql`);
+  } catch (error) {
+    console.error('❌ Failed to start server:', error);
+    process.exit(1);
+  }
 };
 
-// The ApolloServer constructor requires two parameters: your schema
-// definition and your set of resolvers.
-const server = new ApolloServer({
-  typeDefs,
-  resolvers,
-  
+// Handle graceful shutdown
+process.on('SIGTERM', async () => {
+  console.log('SIGTERM signal received: closing HTTP server');
+  await disconnectDatabase();
+  process.exit(0);
 });
 
-// Passing an ApolloServer instance to the `startStandaloneServer` function:
-//  1. creates an Express app
-//  2. installs your ApolloServer instance as middleware
-//  3. prepares your app to handle incoming requests
-
-const { url } = await startStandaloneServer(server, {
-  listen: { port: 4000 },
-  context: async ({ req }) => {
-    const token = req.headers.authorization || '';
-    const user = await verifyToken(token.replace('Bearer ', ''));
-    console.log('Decoded user from token:', user);
-    return { user };
-  },
+process.on('SIGINT', async () => {
+  console.log('SIGINT signal received: closing HTTP server');
+  await disconnectDatabase();
+  process.exit(0);
 });
 
-console.log(`🚀  Server ready at: ${url}`);
+// Start the server
+startServer();
