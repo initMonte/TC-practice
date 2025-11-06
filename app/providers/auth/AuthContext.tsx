@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { onAuthStateChanged, signInWithEmailAndPassword, signOut, User as FirebaseUser } from 'firebase/auth';
+import { onAuthStateChanged, signInWithEmailAndPassword, signOut, signInWithCredential, User as FirebaseUser, GoogleAuthProvider } from 'firebase/auth';
+import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import { auth } from '../../config/firebase';
 import { CONTEXT_KEY_TOKEN, CONTEXT_KEY_USER } from '../../consts/contextKeys';
 
@@ -16,6 +17,7 @@ interface AuthContextType {
   isLoading: boolean;
   isAuthenticated: boolean;
   login: (email: string, password: string) => Promise<void>;
+  loginWithGoogle: () => Promise<void>;
   logout: () => Promise<void>;
   checkTokenValidity: () => Promise<boolean>;
 }
@@ -106,8 +108,70 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   };
 
+  const loginWithGoogle = async (): Promise<void> => {
+    setIsLoading(true);
+    
+    try {
+      // Check if Google Play Services are available
+      await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+      
+      const signInResult = await GoogleSignin.signIn();
+      // Handle different response structures
+      const idToken = (signInResult as any).data?.idToken || (signInResult as any).idToken;
+      
+      if (!idToken) {
+        throw new Error('No se pudo obtener el token de Google');
+      }
+      
+      // Create a Google credential with the token
+      const googleCredential = GoogleAuthProvider.credential(idToken);
+      
+      // Sign in with the credential
+      const userCredential = await signInWithCredential(auth, googleCredential);
+      const firebaseUser = userCredential.user;
+      const firebaseIdToken = await firebaseUser.getIdToken();
+      
+      // Convert to app User format
+      const userData = convertFirebaseUser(firebaseUser);
+      
+      // Guardar en AsyncStorage
+      await AsyncStorage.setItem(CONTEXT_KEY_TOKEN, firebaseIdToken);
+      await AsyncStorage.setItem(CONTEXT_KEY_USER, JSON.stringify(userData));
+      
+      setToken(firebaseIdToken);
+      setUser(userData);
+    } catch (error: any) {
+      console.error('Google Sign-In error:', error);
+      
+      // Handle specific Google Sign-In errors
+      if (error.code === 'sign_in_cancelled') {
+        throw new Error('Inicio de sesión cancelado');
+      } else if (error.code === 'in_progress') {
+        throw new Error('Ya hay un inicio de sesión en progreso');
+      } else if (error.code === 'play_services_not_available') {
+        throw new Error('Google Play Services no disponible');
+      } else if (error.code === 'DEVELOPER_ERROR' || error.message?.includes('DEVELOPER_ERROR')) {
+        throw new Error('Error de configuración. Verifica que el SHA-1 esté agregado en Firebase Console. SHA-1 del app: 5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25');
+      }
+      
+      throw error;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const logout = async (): Promise<void> => {
     try {
+      // Sign out from Google Sign-In if signed in
+      try {
+        const currentUser = await GoogleSignin.getCurrentUser();
+        if (currentUser) {
+          await GoogleSignin.signOut();
+        }
+      } catch (error) {
+        // Ignore errors if not signed in with Google
+      }
+      
       await signOut(auth);
       await AsyncStorage.removeItem(CONTEXT_KEY_TOKEN);
       await AsyncStorage.removeItem(CONTEXT_KEY_USER);
@@ -156,6 +220,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     isLoading,
     isAuthenticated,
     login,
+    loginWithGoogle,
     logout,
     checkTokenValidity,
   };
