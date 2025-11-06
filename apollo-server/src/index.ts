@@ -16,10 +16,10 @@ const books : Book[] = Array.from({ length: 10 }, () => ({
 
 const users: User[] = [
   {
-    id: faker.string.uuid(),
+    id: 'du9sjnVPMMPHSwmLpdx9gylktCE2',
     fullName: 'Julian',
     email: 'julian@appa.com',
-    password: '1234',
+    password: '123456',
     favoriteBook: books[0],
   },
 ];
@@ -122,6 +122,7 @@ const resolvers = {
         fullName: user.fullName,
         email: user.email
       });
+      console.log('Token generated:', token);
 
       return {
         token,
@@ -148,7 +149,7 @@ const { url } = await startStandaloneServer(server, {
   listen: { port: 4000 },
   context: async ({ req }) => {
     const token = req.headers.authorization || '';
-    const user = verifyToken(token.replace('Bearer ', ''));
+    const user = await verifyToken(token.replace('Bearer ', ''));
     console.log('Decoded user from token:', user);
     return { user };
   },

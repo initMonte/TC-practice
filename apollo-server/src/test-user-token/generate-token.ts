@@ -1,8 +1,9 @@
 import { signToken } from '../helper/auth.js';
 
 const fakeUser = {
+    id: 'du9sjnVPMMPHSwmLpdx9gylktCE2',
     fullName: 'Julia Developer',
-    email: 'julia@appa.com',
+    email: 'julian@appa.com',
     password: '123456',
     favoriteBook: {
       author: 'Sagan',

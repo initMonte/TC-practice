@@ -4,11 +4,27 @@ import { ErrorLink } from '@apollo/client/link/error';
 import { CombinedGraphQLErrors, CombinedProtocolErrors } from '@apollo/client/errors';
 import { SetContextLink } from '@apollo/client/link/context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import auth from '@react-native-firebase/auth';
 import { APOLLO_SERVER_URL } from '@env';
 import { CONTEXT_KEY_TOKEN } from '../consts/contextKeys';
 
 const authLink = new SetContextLink(async ({ headers }) => {
-    const token = await AsyncStorage.getItem(CONTEXT_KEY_TOKEN);
+    // Try to get fresh token from Firebase first
+    let token: string | null = null;
+    try {
+      const currentUser = auth().currentUser;
+      if (currentUser) {
+        // Get fresh ID token (Firebase automatically refreshes if needed)
+        token = await currentUser.getIdToken();
+      } else {
+        // Fallback to AsyncStorage if no current user
+        token = await AsyncStorage.getItem(CONTEXT_KEY_TOKEN);
+      }
+    } catch (error) {
+      console.warn('Error getting auth token:', error);
+      // Fallback to AsyncStorage on error
+      token = await AsyncStorage.getItem(CONTEXT_KEY_TOKEN);
+    }
   
     return {
       headers: {
