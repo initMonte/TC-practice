@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import auth, { FirebaseAuthTypes } from '@react-native-firebase/auth';
-import { CONTEXT_KEY_TOKEN, CONTEXT_KEY_USER } from '../../consts/contextKeys';
+import { CONTEXT_KEY_TOKEN, CONTEXT_KEY_USER } from '../../consts';
 
 interface User {
   id: string;

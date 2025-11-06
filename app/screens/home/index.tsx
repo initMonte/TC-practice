@@ -6,7 +6,7 @@ import { useAuth } from '../../providers/auth';
 import type { JSX } from 'react';
 import { useQuery } from '@apollo/client/react';
 import { gql } from '@apollo/client';
-import { APOLLO_SERVER_URL } from '@env';
+import { ENV } from '../../consts';
 import { useNavigation } from '@react-navigation/native';
 
 const GET_BOOKS = gql`
@@ -51,7 +51,7 @@ const HomeScreen = (): JSX.Element => {
       
       <Text style={{ color: 'green' }}>{JSON.stringify(data)}</Text>
       <Text style={{ color: 'red' }}>{JSON.stringify(error)}</Text>
-      <Text style={{ color: 'black' }}>TEST ENV: {APOLLO_SERVER_URL}</Text>
+      <Text style={{ color: 'black' }}>TEST ENV: {ENV.APOLLO_SERVER_URL}</Text>
       
       <TouchableOpacity style={styles.booksButton} onPress={handleNavigateToBooks}>
         <Text style={styles.booksButtonText}>Gestionar Libros</Text>

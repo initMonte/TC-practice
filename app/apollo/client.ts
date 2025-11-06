@@ -5,8 +5,8 @@ import { CombinedGraphQLErrors, CombinedProtocolErrors } from '@apollo/client/er
 import { SetContextLink } from '@apollo/client/link/context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import auth from '@react-native-firebase/auth';
-import { APOLLO_SERVER_URL } from '@env';
-import { CONTEXT_KEY_TOKEN } from '../consts/contextKeys';
+import { ENV } from '../consts';
+import { CONTEXT_KEY_TOKEN } from '../consts';
 
 const authLink = new SetContextLink(async ({ headers }) => {
     // Try to get fresh token from Firebase first
@@ -48,9 +48,7 @@ const errorLink = new ErrorLink(({ error }) => {
   }
 });
 
-// Use environment variable if available and valid, otherwise fallback to default
-const graphQLUri = APOLLO_SERVER_URL || 'http://10.0.2.2:4000/graphql';
-const httpLink = new HttpLink({ uri: graphQLUri });
+const httpLink = new HttpLink({ uri: ENV.APOLLO_SERVER_URL });
 
 const link = ApolloLink.from([authLink, errorLink, httpLink]);
 
